@@ -1,0 +1,437 @@
+ <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI+物理案例——转动惯量计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .control-panel {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .visualization {
+            flex: 2;
+            min-width: 500px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 10px;
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        input[type="range"] {
+            flex: 1;
+            height: 8px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #fdbb2d;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .value-display {
+            min-width: 50px;
+            text-align: right;
+        }
+        
+        .result-box {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .result-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #fdbb2d;
+            text-align: center;
+            margin: 10px 0;
+        }
+        
+        .formula {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .explanation {
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+        
+        #animationCanvas {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .animation-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: #fdbb2d;
+            color: #1a2a6c;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #ffcc44;
+            transform: translateY(-2px);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .control-panel, .visualization {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+        <header>
+            <h1>AI+物理案例——转动惯量计算器</h1>
+            <p class="subtitle">交互式可视化工具 | 刚体力学 | 参数可调</p>
+        </header>
+        
+        <div class="content">
+            <div class="control-panel">
+                <h2 class="section-title">参数控制</h2>
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>刚体数量</span>
+                        <span class="value-display" id="bodyCountValue">5</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" id="bodyCount" min="1" max="20" value="5" class="slider">
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>绕轴距离 (m)</span>
+                        <span class="value-display" id="distanceValue">2.0</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" id="distance" min="0.5" max="5" step="0.1" value="2.0" class="slider">
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>刚体质量 (kg)</span>
+                        <span class="value-display" id="massValue">2.0</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" id="mass" min="0.1" max="10" step="0.1" value="2.0" class="slider">
+                    </div>
+                </div>
+                
+                <div class="result-box">
+                    <h3>转动惯量计算结果</h3>
+                    <div class="result-value" id="momentOfInertia">20.0 kg·m²</div>
+                    <p>绕定轴的总转动惯量</p>
+                </div>
+                
+                <div class="formula">
+                    <h3>物理公式</h3>
+                    <p>I = Σ(mᵢ * rᵢ²)</p>
+                    <p>其中：</p>
+                    <p>I - 转动惯量 (kg·m²)</p>
+                    <p>mᵢ - 第i个刚体的质量 (kg)</p>
+                    <p>rᵢ - 第i个刚体到转轴的距离 (m)</p>
+                </div>
+                
+                <div class="explanation">
+                    <h3>物理概念</h3>
+                    <p>转动惯量是刚体绕轴转动时惯性大小的量度，类似于平动中的质量。它取决于刚体的质量分布和转轴的位置。</p>
+                    <p>在本模拟中，我们假设所有刚体都是质点，且距离转轴的距离相同。总转动惯量等于所有刚体转动惯量之和。</p>
+                </div>
+            </div>
+            
+            <div class="visualization">
+                <h2 class="section-title">刚体系统可视化</h2>
+                <canvas id="animationCanvas" width="600" height="400"></canvas>
+                
+                <div class="animation-controls">
+                    <button id="startBtn">开始旋转</button>
+                    <button id="stopBtn">停止旋转</button>
+                    <button id="resetBtn">重置</button>
+                </div>
+                
+                <div class="explanation">
+                    <h3>动画说明</h3>
+                    <p>上方动画展示了多个刚体绕中心轴旋转的物理模型。每个刚体用彩色球体表示，它们围绕中心轴做圆周运动。</p>
+                    <p>转动惯量越大，系统在相同力矩下角加速度越小，即改变旋转状态越困难。</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+<p>AI+物理案例 | 转动惯量计算器 | 基于刚体力学原理与AI技术实现</p>
+        </footer>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const bodyCountSlider = document.getElementById('bodyCount');
+        const distanceSlider = document.getElementById('distance');
+        const massSlider = document.getElementById('mass');
+        const bodyCountValue = document.getElementById('bodyCountValue');
+        const distanceValue = document.getElementById('distanceValue');
+        const massValue = document.getElementById('massValue');
+        const momentOfInertia = document.getElementById('momentOfInertia');
+        const canvas = document.getElementById('animationCanvas');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        
+        const ctx = canvas.getContext('2d');
+        
+        // 动画状态
+        let animationId = null;
+        let rotationAngle = 0;
+        let isRotating = false;
+        let rotationSpeed = 0.02;
+        
+        // 初始参数
+        let params = {
+            bodyCount: parseInt(bodyCountSlider.value),
+            distance: parseFloat(distanceSlider.value),
+            mass: parseFloat(massSlider.value)
+        };
+        
+        // 更新显示值
+        function updateDisplayValues() {
+            bodyCountValue.textContent = params.bodyCount;
+            distanceValue.textContent = params.distance.toFixed(1);
+            massValue.textContent = params.mass.toFixed(1);
+            
+            // 计算转动惯量
+            const inertia = params.bodyCount * params.mass * Math.pow(params.distance, 2);
+            momentOfInertia.textContent = `${inertia.toFixed(2)} kg·m²`;
+            
+            // 根据转动惯量调整旋转速度
+            rotationSpeed = 0.05 / Math.sqrt(inertia);
+        }
+        
+        // 绘制动画
+        function drawAnimation() {
+            // 清除画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制中心轴
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            // 绘制转轴
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 10, 0, Math.PI * 2);
+            ctx.fillStyle = '#fdbb2d';
+            ctx.fill();
+            
+            // 绘制转轴延长线
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY - 15);
+            ctx.lineTo(centerX, centerY + 15);
+            ctx.strokeStyle = '#fdbb2d';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 绘制圆形轨道
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, params.distance * 50, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            
+            // 绘制刚体
+            const angleStep = (Math.PI * 2) / params.bodyCount;
+            const colors = ['#FF5252', '#FF4081', '#E040FB', '#7C4DFF', '#536DFE', 
+                           '#448AFF', '#40C4FF', '#18FFFF', '#64FFDA', '#69F0AE'];
+            
+            for (let i = 0; i < params.bodyCount; i++) {
+                const angle = rotationAngle + i * angleStep;
+                const x = centerX + Math.cos(angle) * params.distance * 50;
+                const y = centerY + Math.sin(angle) * params.distance * 50;
+                
+                // 绘制连接线
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(x, y);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                // 绘制刚体
+                ctx.beginPath();
+                ctx.arc(x, y, 15 + params.mass * 2, 0, Math.PI * 2);
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.fill();
+                
+                // 绘制刚体边框
+                ctx.beginPath();
+                ctx.arc(x, y, 15 + params.mass * 2, 0, Math.PI * 2);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 显示质量
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${params.mass}kg`, x, y + 5);
+            }
+            
+            // 更新旋转角度
+            if (isRotating) {
+                rotationAngle += rotationSpeed;
+            }
+            
+            // 继续动画
+            animationId = requestAnimationFrame(drawAnimation);
+        }
+// 事件监听
+        bodyCountSlider.addEventListener('input', function() {
+            params.bodyCount = parseInt(this.value);
+            updateDisplayValues();
+        });
+        
+        distanceSlider.addEventListener('input', function() {
+            params.distance = parseFloat(this.value);
+            updateDisplayValues();
+        });
+        
+        massSlider.addEventListener('input', function() {
+            params.mass = parseFloat(this.value);
+            updateDisplayValues();
+        });
+        
+        startBtn.addEventListener('click', function() {
+            isRotating = true;
+        });
+        
+        stopBtn.addEventListener('click', function() {
+            isRotating = false;
+        });
+        
+        resetBtn.addEventListener('click', function() {
+            rotationAngle = 0;
+            isRotating = false;
+        });
+        
+        // 初始化
+        updateDisplayValues();
+        drawAnimation();
+    </script>
+</body>
+</html>
